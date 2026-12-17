@@ -5,575 +5,87 @@ import (
 	"testing"
 )
 
-func Test_ItemInfoSet_Intersect(t *testing.T) {
-	type fields struct {
-		data []indexPositions
-		temp []indexPosition
-	}
-	type args struct {
-		other []indexPosition
-	}
-	tests := []struct {
-		name     string
-		fields   fields
-		args     args
-		expected []indexPositions
+func TestIntersect(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		lists [][]indexPosition
+		want  []indexPositions
 	}{
-		{
-			name: "empty set should remain empty",
-			fields: fields{
-				data: []indexPositions{},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 2}},
-			},
-			expected: []indexPositions{},
-		},
-		{
-			name: "nil other should result in empty set",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{2}}},
-				temp: nil,
-			},
-			args: args{
-				other: nil,
-			},
-			expected: []indexPositions{},
-		},
-		{
-			name: "nil data with nil temp should store other in temp",
-			fields: fields{
-				data: nil,
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 2}},
-			},
-			expected: nil, // data remains nil, temp is set to other
-		},
-		{
-			name: "nil data with existing temp should intersect temp with other",
-			fields: fields{
-				data: nil,
-				temp: []indexPosition{{index: 1, position: 2}},
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 3}},
-			},
-			expected: []indexPositions{{index: 1, positions: []int{2, 3}}},
-		},
-		{
-			name: "no matching indices should result in empty set",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{2}}},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 2, position: 3}},
-			},
-			expected: []indexPositions{},
-		},
-		{
-			name: "matching indices but no valid positions should result in empty set",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{5}}},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 3}},
-			},
-			expected: []indexPositions{},
-		},
-		{
-			name: "matching indices with valid positions should be included",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{2}}},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 3}},
-			},
-			expected: []indexPositions{{index: 1, positions: []int{2, 3}}},
-		},
-		{
-			name: "multiple matching indices with valid positions",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 3}, {index: 2, position: 4}},
-			},
-			expected: []indexPositions{{index: 1, positions: []int{2, 3}}, {index: 2, positions: []int{3, 4}}},
-		},
-		{
-			name: "complex case with multiple indices and positions",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}, {index: 3, positions: []int{4}}},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 1}, {index: 1, position: 2}, {index: 1, position: 3}, {index: 2, position: 2}, {index: 3, position: 5}},
-			},
-			expected: []indexPositions{{index: 1, positions: []int{2, 3}}, {index: 3, positions: []int{4, 5}}},
-		},
-	}
-	for _, tt := range tests {
+		{"첫 글자가 같은 항목에 반복되면 첫 위치만 남긴다", [][]indexPosition{{{0, 1}, {0, 4}, {1, 2}}}, []indexPositions{{0, []int{1}}, {1, []int{2}}}},
+		{"첫 글자가 없으면 뒤에 일치하는 글자가 있어도 결과가 없다", [][]indexPosition{nil, {{0, 1}}}, []indexPositions{}},
+		{"다음 글자가 없으면 이전 후보를 모두 제외한다", [][]indexPosition{{{0, 1}}, nil}, []indexPositions{}},
+		{"글자가 서로 다른 항목에 있으면 연결하지 않는다", [][]indexPosition{{{0, 1}}, {{1, 2}}}, []indexPositions{}},
+		{"다음 글자가 앞이나 같은 위치에만 있으면 제외한다", [][]indexPosition{{{1, 4}}, {{1, 2}, {1, 4}}}, []indexPositions{}},
+		{"여러 항목에서 이전 글자 다음에 처음 나타난 위치를 선택한다", [][]indexPosition{
+			{{0, 2}, {0, 3}, {1, 3}, {2, 1}, {3, 5}}, {{0, 2}, {0, 4}, {0, 5}, {1, 2}, {2, 3}, {3, 6}},
+		}, []indexPositions{{0, []int{2, 4}}, {2, []int{1, 3}}, {3, []int{5, 6}}}},
+		{"세 번째 글자도 앞선 두 글자와 같은 항목의 마지막 위치 뒤에 있어야 한다", [][]indexPosition{
+			{{0, 1}, {1, 2}, {2, 1}}, {{0, 3}, {1, 4}, {2, 4}}, {{0, 2}, {0, 3}, {0, 5}, {1, 3}, {2, 6}},
+		}, []indexPositions{{0, []int{1, 3, 5}}, {2, []int{1, 4, 6}}}},
+		{"후보가 사라진 뒤에는 다음 글자가 일치해도 결과가 없다", [][]indexPosition{{{0, 1}}, {{1, 2}}, {{1, 3}}}, []indexPositions{}},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
-			s := &indexPositionSet{
-				data: tt.fields.data,
-				temp: tt.fields.temp,
+			set := newIndexPositionSet()
+			if set.IsEmpty() {
+				t.Fatal("첫 글자를 검사하기 전에 검색을 종료함")
 			}
-			s.Intersect(tt.args.other)
-
-			// For the case where we expect temp to be set
-			if tt.name == "nil data with nil temp should store other in temp" {
-				if !reflect.DeepEqual(s.temp, tt.args.other) {
-					t.Errorf("Intersect() temp = %v, want %v", s.temp, tt.args.other)
+			for _, list := range tt.lists {
+				branch := set.Intersection(list)
+				set.Intersect(list)
+				if !reflect.DeepEqual(branch.Infos(), set.Infos()) {
+					t.Fatalf("새 교집합 %v, 기존 집합 갱신 결과 %v", branch.Infos(), set.Infos())
 				}
-				return
 			}
-
-			if !reflect.DeepEqual(s.data, tt.expected) {
-				t.Errorf("Intersect() data = %v, want %v", s.data, tt.expected)
+			if got := set.Infos(); !reflect.DeepEqual(got, tt.want) || set.IsEmpty() != (len(tt.want) == 0) {
+				t.Fatalf("got %v, want %v", got, tt.want)
 			}
 		})
 	}
 }
 
-func Test_ItemInfoSet_Intersection(t *testing.T) {
-	type fields struct {
-		data []indexPositions
-		temp []indexPosition
-	}
-	type args struct {
-		other []indexPosition
-	}
-	tests := []struct {
-		name   string
-		fields fields
-		args   args
-		want   *indexPositionSet
-	}{
-		{
-			name: "basic intersection",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 3}, {index: 2, position: 4}},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{{index: 1, positions: []int{2, 3}}, {index: 2, positions: []int{3, 4}}},
-				temp: nil,
-			},
-		},
-		{
-			name: "no matching indices",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{2}}},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 2, position: 3}},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{},
-				temp: nil,
-			},
-		},
-		{
-			name: "matching indices but no valid positions",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{5}}},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 3}},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{},
-				temp: nil,
-			},
-		},
-		{
-			name: "complex case with multiple indices and positions",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}, {index: 3, positions: []int{4}}},
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 1}, {index: 1, position: 3}, {index: 2, position: 2}, {index: 3, position: 5}},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{{index: 1, positions: []int{2, 3}}, {index: 3, positions: []int{4, 5}}},
-				temp: nil,
-			},
-		},
-		{
-			name: "nil data with nil temp should store other in temp",
-			fields: fields{
-				data: nil,
-				temp: nil,
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 2}},
-			},
-			want: &indexPositionSet{
-				data: nil,
-				temp: []indexPosition{{index: 1, position: 2}},
-			},
-		},
-		{
-			name: "nil data with existing temp should intersect temp with other",
-			fields: fields{
-				data: nil,
-				temp: []indexPosition{{index: 1, position: 2}},
-			},
-			args: args{
-				other: []indexPosition{{index: 1, position: 3}},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{{index: 1, positions: []int{2, 3}}},
-				temp: nil,
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			s := &indexPositionSet{
-				data: tt.fields.data,
-				temp: tt.fields.temp,
+func TestIntersection(t *testing.T) {
+	t.Run("같은 접두사에서 서로 다른 글자를 이어 검색해도 기존 검색 결과가 바뀌지 않는다", func(t *testing.T) {
+		prefix := newIndexPositionSet()
+		for i := 0; i < 3; i++ {
+			prefix.Intersect([]indexPosition{{0, i}})
+		}
+		a := prefix.Intersection([]indexPosition{{0, 4}})
+		b := prefix.Intersection([]indexPosition{{0, 5}})
+		for _, tt := range []struct {
+			set  *indexPositionSet
+			want []int
+		}{
+			{prefix, []int{0, 1, 2}}, {a, []int{0, 1, 2, 4}}, {b, []int{0, 1, 2, 5}},
+		} {
+			if got := tt.set.Infos(); !reflect.DeepEqual(got, []indexPositions{{0, tt.want}}) {
+				t.Errorf("got %v, want %v", got, tt.want)
 			}
-			if got := s.Intersection(tt.args.other); !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("Intersection() = %v, want %v", got, tt.want)
-			}
-		})
-	}
+		}
+	})
 }
 
-func Test_ItemInfoSet_IsEmpty(t *testing.T) {
-	type fields struct {
-		data []indexPositions
-		temp []indexPosition
-	}
-	tests := []struct {
-		name   string
-		fields fields
-		want   bool
-	}{
-		{
-			name: "nil data and nil temp should not be empty",
-			fields: fields{
-				data: nil,
-				temp: nil,
-			},
-			want: false,
-		},
-		{
-			name: "empty data slice with nil temp should be empty",
-			fields: fields{
-				data: []indexPositions{},
-				temp: nil,
-			},
-			want: true,
-		},
-		{
-			name: "non-empty data slice should not be empty",
-			fields: fields{
-				data: []indexPositions{{index: 1, positions: []int{2}}},
-				temp: nil,
-			},
-			want: false,
-		},
-		{
-			name: "nil data with empty temp slice should be empty",
-			fields: fields{
-				data: nil,
-				temp: []indexPosition{},
-			},
-			want: true,
-		},
-		{
-			name: "nil data with non-empty temp slice should not be empty",
-			fields: fields{
-				data: nil,
-				temp: []indexPosition{{index: 1, position: 2}},
-			},
-			want: false,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			s := &indexPositionSet{
-				data: tt.fields.data,
-				temp: tt.fields.temp,
-			}
-			if got := s.IsEmpty(); got != tt.want {
-				t.Errorf("IsEmpty() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func Test_newItemInfoSet(t *testing.T) {
-	tests := []struct {
-		name string
-		want *indexPositionSet
-	}{
-		{
-			name: "should create new empty set",
-			want: &indexPositionSet{
-				data: nil,
-				temp: nil,
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := newIndexPositionSet(); !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("newIndexPositionSet() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func Test_intersectNew(t *testing.T) {
-	tests := []struct {
-		name string
-		cur  []indexPosition
-		next []indexPosition
-		want []indexPositions
-	}{
-		{
-			name: "empty current slice should return empty slice",
-			cur:  []indexPosition{},
-			next: []indexPosition{{index: 1, position: 2}},
-			want: []indexPositions{},
-		},
-		{
-			name: "empty next slice should return empty slice",
-			cur:  []indexPosition{{index: 1, position: 2}},
-			next: []indexPosition{},
-			want: []indexPositions{},
-		},
-		{
-			name: "no matching indices should return empty slice",
-			cur:  []indexPosition{{index: 1, position: 2}},
-			next: []indexPosition{{index: 2, position: 3}},
-			want: []indexPositions{},
-		},
-		{
-			name: "matching indices but no valid positions should return empty slice",
-			cur:  []indexPosition{{index: 1, position: 5}},
-			next: []indexPosition{{index: 1, position: 3}},
-			want: []indexPositions{},
-		},
-		{
-			name: "matching indices with valid positions should be included",
-			cur:  []indexPosition{{index: 1, position: 2}},
-			next: []indexPosition{{index: 1, position: 3}},
-			want: []indexPositions{{index: 1, positions: []int{2, 3}}},
-		},
-		{
-			name: "multiple matching indices with valid positions",
-			cur:  []indexPosition{{index: 1, position: 2}, {index: 2, position: 3}},
-			next: []indexPosition{{index: 1, position: 3}, {index: 2, position: 4}},
-			want: []indexPositions{{index: 1, positions: []int{2, 3}}, {index: 2, positions: []int{3, 4}}},
-		},
-		{
-			name: "complex case with multiple indices and positions",
-			cur:  []indexPosition{{index: 1, position: 2}, {index: 2, position: 3}, {index: 3, position: 4}},
-			next: []indexPosition{{index: 1, position: 1}, {index: 1, position: 2}, {index: 1, position: 3}, {index: 2, position: 2}, {index: 3, position: 5}},
-			want: []indexPositions{
-				{index: 1, positions: []int{2, 3}},
-				{index: 3, positions: []int{4, 5}},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := intersectNew(tt.cur, tt.next)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("intersectNew() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func Test_intersectExisting(t *testing.T) {
-	tests := []struct {
-		name string
-		cur  []indexPositions
-		next []indexPosition
-		want []indexPositions
-	}{
-		{
-			name: "empty current slice should return empty slice",
-			cur:  []indexPositions{},
-			next: []indexPosition{{index: 1, position: 2}},
-			want: []indexPositions{},
-		},
-		{
-			name: "empty next slice should return empty slice",
-			cur:  []indexPositions{{index: 1, positions: []int{2}}},
-			next: []indexPosition{},
-			want: []indexPositions{},
-		},
-		{
-			name: "no matching indices should return empty slice",
-			cur:  []indexPositions{{index: 1, positions: []int{2}}},
-			next: []indexPosition{{index: 2, position: 3}},
-			want: []indexPositions{},
-		},
-		{
-			name: "matching indices but no valid positions should return empty slice",
-			cur:  []indexPositions{{index: 1, positions: []int{5}}},
-			next: []indexPosition{{index: 1, position: 3}},
-			want: []indexPositions{},
-		},
-		{
-			name: "matching indices with valid positions should be included",
-			cur:  []indexPositions{{index: 1, positions: []int{2}}},
-			next: []indexPosition{{index: 1, position: 3}},
-			want: []indexPositions{{index: 1, positions: []int{2, 3}}},
-		},
-		{
-			name: "multiple matching indices with valid positions",
-			cur:  []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}},
-			next: []indexPosition{{index: 1, position: 3}, {index: 2, position: 4}},
-			want: []indexPositions{{index: 1, positions: []int{2, 3}}, {index: 2, positions: []int{3, 4}}},
-		},
-		{
-			name: "complex case with multiple indices and positions",
-			cur:  []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}, {index: 3, positions: []int{3, 4}}},
-			next: []indexPosition{{index: 1, position: 1}, {index: 1, position: 2}, {index: 1, position: 3}, {index: 2, position: 2}, {index: 3, position: 5}},
-			want: []indexPositions{{index: 1, positions: []int{2, 3}}, {index: 3, positions: []int{3, 4, 5}}},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			buf := make([]indexPositions, min(len(tt.cur), len(tt.next)))
-			got := intersectExisting(buf, tt.cur, tt.next)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("intersectExisting() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func Test_Union(t *testing.T) {
-	tests := []struct {
-		name string
-		sets []*indexPositionSet
-		want *indexPositionSet
-	}{
-		{
-			name: "no sets should return empty set",
-			sets: []*indexPositionSet{},
-			want: &indexPositionSet{
-				data: []indexPositions{},
-				temp: nil,
-			},
-		},
-		{
-			name: "single empty set should return empty set",
-			sets: []*indexPositionSet{
-				{data: []indexPositions{}, temp: nil},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{},
-				temp: nil,
-			},
-		},
-		{
-			name: "multiple empty sets should return empty set",
-			sets: []*indexPositionSet{
-				{data: []indexPositions{}, temp: nil},
-				{data: []indexPositions{}, temp: nil},
-				{data: []indexPositions{}, temp: nil},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{},
-				temp: nil,
-			},
-		},
-		{
-			name: "single set with one item should return that item",
-			sets: []*indexPositionSet{
-				{data: []indexPositions{{index: 1, positions: []int{2}}}, temp: nil},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{{index: 1, positions: []int{2}}},
-				temp: nil,
-			},
-		},
-		{
-			name: "single set with multiple items should return all items",
-			sets: []*indexPositionSet{
-				{data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}}, temp: nil},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}},
-				temp: nil,
-			},
-		},
-		{
-			name: "multiple sets with no overlapping indices",
-			sets: []*indexPositionSet{
-				{data: []indexPositions{{index: 1, positions: []int{2}}}, temp: nil},
-				{data: []indexPositions{{index: 2, positions: []int{3}}}, temp: nil},
-				{data: []indexPositions{{index: 3, positions: []int{4}}}, temp: nil},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}, {index: 3, positions: []int{4}}},
-				temp: nil,
-			},
-		},
-		{
-			name: "multiple sets with overlapping indices",
-			sets: []*indexPositionSet{
-				{data: []indexPositions{{index: 1, positions: []int{2}}, {index: 3, positions: []int{4}}}, temp: nil},
-				{data: []indexPositions{{index: 1, positions: []int{3}}, {index: 2, positions: []int{5}}}, temp: nil},
-				{data: []indexPositions{{index: 2, positions: []int{6}}, {index: 4, positions: []int{7}}}, temp: nil},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{5}}, {index: 3, positions: []int{4}}, {index: 4, positions: []int{7}}},
-				temp: nil,
-			},
-		},
-		{
-			name: "complex case with multiple indices and positions",
-			sets: []*indexPositionSet{
-				{data: []indexPositions{{index: 1, positions: []int{2}}, {index: 3, positions: []int{4}}, {index: 5, positions: []int{6}}}, temp: nil},
-				{data: []indexPositions{{index: 2, positions: []int{3}}, {index: 4, positions: []int{5}}, {index: 6, positions: []int{7}}}, temp: nil},
-				{data: []indexPositions{{index: 1, positions: []int{8}}, {index: 3, positions: []int{9}}, {index: 7, positions: []int{10}}}, temp: nil},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}, {index: 3, positions: []int{4}}, {index: 4, positions: []int{5}}, {index: 5, positions: []int{6}}, {index: 6, positions: []int{7}}, {index: 7, positions: []int{10}}},
-				temp: nil,
-			},
-		},
-		{
-			name: "sets with temp fields",
-			sets: []*indexPositionSet{
-				{data: nil, temp: []indexPosition{{index: 1, position: 2}}},
-				{data: []indexPositions{{index: 2, positions: []int{3}}}, temp: nil},
-			},
-			want: &indexPositionSet{
-				data: []indexPositions{{index: 1, positions: []int{2}}, {index: 2, positions: []int{3}}},
-				temp: nil,
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := Union(tt.sets...)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("Union() = %v, want %v", got, tt.want)
-			}
-		})
-	}
+func TestUnion(t *testing.T) {
+	t.Run("합칠 검색 결과가 없으면 빈 집합을 반환한다", func(t *testing.T) {
+		if !Union().IsEmpty() || !Union(newIndexPositionSet(), newIndexPositionSet()).IsEmpty() {
+			t.Error("빈 결과의 합집합이 비어 있지 않음")
+		}
+	})
+	t.Run("검색 경로가 하나뿐이면 모든 항목을 그대로 반환한다", func(t *testing.T) {
+		a := newIndexPositionSet()
+		a.Intersect([]indexPosition{{0, 1}, {1, 3}})
+		want := []indexPositions{{0, []int{1}}, {1, []int{3}}}
+		if got := Union(a).Infos(); !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("한 글자와 여러 글자의 검색 결과를 항목 순으로 합치고 중복은 한 번만 반환한다", func(t *testing.T) {
+		a, b := newIndexPositionSet(), newIndexPositionSet()
+		a.Intersect([]indexPosition{{0, 1}, {2, 4}})
+		b.Intersect([]indexPosition{{1, 2}, {2, 1}})
+		b.Intersect([]indexPosition{{1, 3}, {2, 3}})
+		want := []indexPositions{{0, []int{1}}, {1, []int{2, 3}}, {2, []int{1, 3}}}
+		if got := Union(a, b).Infos(); !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	})
 }

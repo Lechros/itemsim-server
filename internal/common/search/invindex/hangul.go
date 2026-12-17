@@ -5,7 +5,7 @@ func isHangul(r rune) bool {
 }
 
 func isConsonant(r rune) bool {
-	return 'ㄱ' <= r && r < 'ㅎ'
+	return 'ㄱ' <= r && r <= 'ㅎ'
 }
 
 func hasBatchim(hangul rune) bool {
