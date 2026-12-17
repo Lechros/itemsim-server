@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"itemsim-server/internal/config"
 	"itemsim-server/internal/domain/gear"
 	"itemsim-server/internal/infrastructure/file"
@@ -30,6 +31,10 @@ func NewGearRepository(config *config.Config) (gear.Repository, error) {
 	}
 
 	for id, data := range dataMap {
+		kind, ok := data["type"].(float64)
+		if !ok || kind <= 0 || float64(int(kind)) != kind {
+			return nil, fmt.Errorf("gear %d: invalid type", id)
+		}
 		b, err := json.Marshal(data)
 		if err != nil {
 			return nil, err
@@ -51,6 +56,7 @@ func (r *gearRepository) FindAll() []gear.Gear {
 	for id, data := range r.dataMap {
 		gears[i] = gear.Gear{
 			Id:   id,
+			Type: int(data["type"].(float64)),
 			Name: data["name"].(string),
 			Icon: data["icon"].(string),
 			Data: data,
@@ -103,12 +109,12 @@ func (r *gearRepository) FindIconOriginById(id int) ([2]int, bool) {
 	return origin, ok
 }
 
-func (r *gearRepository) FindAllIconOriginsById(ids []int) [][2]int {
-	result := make([][2]int, len(ids))
+func (r *gearRepository) FindAllIconOriginsById(ids []int) []*[2]int {
+	result := make([]*[2]int, len(ids))
 	for i, id := range ids {
 		origin, found := r.iconOriginMap[id]
 		if found {
-			result[i] = origin
+			result[i] = &origin
 		}
 	}
 	return result

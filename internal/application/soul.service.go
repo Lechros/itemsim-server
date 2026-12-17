@@ -1,7 +1,7 @@
 package application
 
 type SoulService interface {
-	SearchByName(query string, magnificent *bool) ([]SoulSearchResult, error)
+	SearchByName(query string, magnificent *bool, limit int) ([]SoulSearchResult, error)
 
 	GetDataById(id int) (map[string]interface{}, error)
 

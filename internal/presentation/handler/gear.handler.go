@@ -4,7 +4,6 @@ import (
 	"itemsim-server/internal/application"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/labstack/echo/v4"
 )
@@ -20,20 +19,19 @@ func NewGearHandler(gearService application.GearService) *GearHandler {
 }
 
 func (h *GearHandler) Search(c echo.Context) error {
-	query := c.QueryParam("query")
-	if query == "" {
-		return echo.NewHTTPError(http.StatusBadRequest, "query is required")
+	query, limit, err := searchParams(c)
+	if err != nil {
+		return err
 	}
-	prefix := c.QueryParam("type")
-	var prefixInt *int = nil
-	if prefix != "" {
-		_prefixInt, err := strconv.Atoi(prefix)
+	var gearType *int
+	if c.QueryParams().Has("type") {
+		value, err := strconv.Atoi(c.QueryParam("type"))
 		if err != nil {
 			return echo.NewHTTPError(http.StatusBadRequest, "invalid type")
 		}
-		prefixInt = &_prefixInt
+		gearType = &value
 	}
-	results, err := h.gearService.SearchByName(query, prefixInt)
+	results, err := h.gearService.SearchByName(query, gearType, limit)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
 	}
@@ -54,22 +52,13 @@ func (h *GearHandler) GetData(c echo.Context) error {
 }
 
 func (h *GearHandler) GetAllData(c echo.Context) error {
-	ids := c.QueryParam("id")
-	if ids == "" {
-		return echo.NewHTTPError(http.StatusBadRequest, "ids is required")
-	}
-	idsStrList := strings.Split(ids, ",")
-	idList := make([]int, 0, len(idsStrList))
-	for _, idStr := range idsStrList {
-		id, err := strconv.Atoi(idStr)
-		if err != nil {
-			return echo.NewHTTPError(http.StatusBadRequest, "invalid ids")
-		}
-		idList = append(idList, id)
-	}
-	results, err := h.gearService.GetAllDataById(idList)
+	ids, err := gearIDs(c)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
+		return err
+	}
+	results, err := h.gearService.GetAllDataById(ids)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusNotFound, err.Error())
 	}
 	return c.JSON(http.StatusOK, results)
 }
@@ -87,20 +76,11 @@ func (h *GearHandler) GetHash(c echo.Context) error {
 }
 
 func (h *GearHandler) GetAllHashes(c echo.Context) error {
-	ids := c.QueryParam("id")
-	if ids == "" {
-		return echo.NewHTTPError(http.StatusBadRequest, "ids is required")
+	ids, err := gearIDs(c)
+	if err != nil {
+		return err
 	}
-	idsStrList := strings.Split(ids, ",")
-	idList := make([]int, 0, len(idsStrList))
-	for _, idStr := range idsStrList {
-		id, err := strconv.Atoi(idStr)
-		if err != nil {
-			return echo.NewHTTPError(http.StatusBadRequest, "invalid ids")
-		}
-		idList = append(idList, id)
-	}
-	results, err := h.gearService.GetAllHashesById(idList)
+	results, err := h.gearService.GetAllHashesById(ids)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusNotFound, err.Error())
 	}
@@ -120,20 +100,11 @@ func (h *GearHandler) GetIconOrigin(c echo.Context) error {
 }
 
 func (h *GearHandler) GetAllIconOrigins(c echo.Context) error {
-	ids := c.QueryParam("id")
-	if ids == "" {
-		return echo.NewHTTPError(http.StatusBadRequest, "ids is required")
+	ids, err := gearIDs(c)
+	if err != nil {
+		return err
 	}
-	idsStrList := strings.Split(ids, ",")
-	idList := make([]int, 0, len(idsStrList))
-	for _, idStr := range idsStrList {
-		id, err := strconv.Atoi(idStr)
-		if err != nil {
-			return echo.NewHTTPError(http.StatusBadRequest, "invalid ids")
-		}
-		idList = append(idList, id)
-	}
-	result, err := h.gearService.GetAllIconOriginsById(idList)
+	result, err := h.gearService.GetAllIconOriginsById(ids)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "not found")
 	}

@@ -1,0 +1,6 @@
+{
+  "1": {"name":"루시드의 소울","option":{"str":3}},
+  "2": {"name":"위대한 루시드의 소울","magnificent":true,"options":[{"attackPower":5},{"magicPower":5}]},
+  "3": {"name":"위대한 데미안의 소울","magnificent":true,"options":[{"str":5}]},
+  "4": {"name":"날렵한 루시드의 소울","magnificent":false,"option":{"dex":3}}
+}
