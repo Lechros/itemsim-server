@@ -1,6 +1,6 @@
 module itemsim-server
 
-go 1.23.4
+go 1.27.5
 
 require (
 	github.com/achille-roussel/kway-go v1.0.1
