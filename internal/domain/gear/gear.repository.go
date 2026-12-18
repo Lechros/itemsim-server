@@ -15,5 +15,5 @@ type Repository interface {
 
 	FindIconOriginById(id int) ([2]int, bool)
 
-	FindAllIconOriginsById(ids []int) [][2]int
+	FindAllIconOriginsById(ids []int) []*[2]int
 }

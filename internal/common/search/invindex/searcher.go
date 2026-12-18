@@ -59,6 +59,9 @@ func (s *invertedIndexSearcher[T]) Add(item T, text string) {
 }
 
 func (s *invertedIndexSearcher[T]) Search(query string, size int, cmp search.ItemCmp[T], filter search.ItemFilter[T]) []search.Result[T] {
+	if size <= 0 {
+		return []search.Result[T]{}
+	}
 	set := newIndexPositionSet()
 	for i, r := range query {
 		if set.IsEmpty() {
@@ -120,6 +123,9 @@ func (s *invertedIndexSearcher[T]) Search(query string, size int, cmp search.Ite
 		// 첫 매치 위치가 빠른 결과 우선
 		if a.positions[0] != b.positions[0] {
 			return a.positions[0] - b.positions[0]
+		}
+		if cmp == nil {
+			return a.index - b.index
 		}
 		// 이후 입력 정렬 기준으로 정렬
 		return cmp(s.items[a.index], s.items[b.index])

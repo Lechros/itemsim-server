@@ -2,6 +2,7 @@ package invindex
 
 import (
 	"iter"
+	"slices"
 
 	"github.com/achille-roussel/kway-go"
 )
@@ -87,6 +88,9 @@ func Union(sets ...*indexPositionSet) *indexPositionSet {
 		if a.index != b.index {
 			return a.index - b.index
 		}
+		if a.positions[0] != b.positions[0] {
+			return a.positions[0] - b.positions[0]
+		}
 		return a.positions[len(a.positions)-1] - b.positions[len(b.positions)-1]
 	}
 	seqs := make([]iter.Seq2[indexPositions, error], len(sets))
@@ -161,8 +165,9 @@ func intersectExisting(buf []indexPositions, cur []indexPositions, next []indexP
 			}
 			if ni < len(next) && next[ni].index == index && position < next[ni].position {
 				buf[bi] = indexPositions{
-					index:     index,
-					positions: append(cur[ci].positions, next[ni].position),
+					index: index,
+					// Branches sharing a prefix must not overwrite each other's next position.
+					positions: append(slices.Clip(cur[ci].positions), next[ni].position),
 				}
 				bi++
 			}

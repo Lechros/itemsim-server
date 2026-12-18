@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches-ignore: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Run Go vet
+        run: go vet ./...
+
+      - name: Run Go tests
+        run: go test ./...
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: itemsim-server:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check container health
+        run: |
+          container=$(docker run -d --health-interval=1s -e METRICS_PASSWORD=ci itemsim-server:ci)
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          for i in {1..30}; do
+            case "$(docker inspect -f '{{.State.Health.Status}}' "$container")" in
+              healthy) exit 0 ;;
+              unhealthy) break ;;
+            esac
+            sleep 1
+          done
+          docker logs "$container"
+          docker inspect -f '{{json .State.Health}}' "$container"
+          exit 1

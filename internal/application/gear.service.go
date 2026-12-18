@@ -1,7 +1,7 @@
 package application
 
 type GearService interface {
-	SearchByName(query string, prefix *int) ([]GearSearchResult, error)
+	SearchByName(query string, gearType *int, limit int) ([]GearSearchResult, error)
 
 	GetDataById(id int) (map[string]interface{}, error)
 
@@ -13,7 +13,7 @@ type GearService interface {
 
 	GetIconOriginById(id int) ([2]int, error)
 
-	GetAllIconOriginsById(ids []int) ([][2]int, error)
+	GetAllIconOriginsById(ids []int) ([]*[2]int, error)
 }
 
 type GearSearchResult struct {

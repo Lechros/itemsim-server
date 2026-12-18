@@ -16,12 +16,14 @@
 
 !resources/
 !resources/**
+!cmd/testdata/*.json
 
 !Dockerfile
 !.github/**
 !ansible/**
 
 !README.md
+!/AGENTS.md
 !LICENSE
 
 # !Makefile

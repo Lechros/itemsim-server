@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"itemsim-server/internal/application"
 	"itemsim-server/internal/common/search/invindex"
 	"itemsim-server/internal/config"
@@ -22,7 +23,10 @@ import (
 	"github.com/victorspringer/http-cache/adapter/memory"
 )
 
-func main() {
+// Prometheus registers collectors in the process-wide default registry.
+var metrics = echoprometheus.NewMiddleware("echo")
+
+func newServer(cfg *config.Config) (*echo.Echo, error) {
 	e := echo.New()
 	e.Use(middleware.Logger())
 	e.Use(middleware.Recover())
@@ -33,35 +37,32 @@ func main() {
 		MaxAge:       86400,
 	}))
 	// Prometheus
-	e.Use(echoprometheus.NewMiddleware("echo"))
-
-	// Initialize configuration
-	cfg := config.NewConfig()
+	e.Use(metrics)
 
 	// Initialize repositories
 	gearRepository, err := inmemory.NewGearRepository(cfg)
 	if err != nil {
-		log.Fatalf("Failed to initialize gear repository: %v", err)
+		return nil, fmt.Errorf("initialize gear repository: %w", err)
 	}
 
 	itemRepository, err := inmemory.NewItemRepository(cfg)
 	if err != nil {
-		log.Fatalf("Failed to initialize item repository: %v", err)
+		return nil, fmt.Errorf("initialize item repository: %w", err)
 	}
 
 	setItemRepository, err := inmemory.NewSetItemRepository(cfg)
 	if err != nil {
-		log.Fatalf("Failed to initialize set item repository: %v", err)
+		return nil, fmt.Errorf("initialize set item repository: %w", err)
 	}
 
 	exclusiveEquipRepository, err := inmemory.NewExclusiveEquipRepository(cfg)
 	if err != nil {
-		log.Fatalf("Failed to initialize exclusive equip repository: %v", err)
+		return nil, fmt.Errorf("initialize exclusive equip repository: %w", err)
 	}
 
 	soulRepository, err := inmemory.NewSoulRepository(cfg)
 	if err != nil {
-		log.Fatalf("Failed to initialize soul repository: %v", err)
+		return nil, fmt.Errorf("initialize soul repository: %w", err)
 	}
 
 	gearSearcher := invindex.NewSearcher[gear.Gear](gearRepository.Count())
@@ -86,18 +87,27 @@ func main() {
 		memory.AdapterWithCapacity(1<<16),
 	)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	cacheClient, err := cache.NewClient(
 		cache.ClientWithAdapter(memcached),
 		cache.ClientWithTTL(24*time.Hour),
 	)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 
 	// Register routes
 	handler.RegisterRoutes(e, systemHandler, gearHandler, itemHandler, setItemHandler, exclusiveEquipHandler, soulHandler, cfg, cacheClient)
+
+	return e, nil
+}
+
+func main() {
+	e, err := newServer(config.NewConfig())
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	// Graceful Shutdown
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)

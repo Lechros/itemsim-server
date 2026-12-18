@@ -22,7 +22,7 @@ func NewSoulService(soulRepository soul.Repository, searcher search.Searcher[sou
 	return service
 }
 
-func (s *soulServiceImpl) SearchByName(query string, magnificent *bool) ([]SoulSearchResult, error) {
+func (s *soulServiceImpl) SearchByName(query string, magnificent *bool, limit int) ([]SoulSearchResult, error) {
 	cmp := func(a soul.Soul, b soul.Soul) int {
 		return a.Id - b.Id
 	}
@@ -32,7 +32,7 @@ func (s *soulServiceImpl) SearchByName(query string, magnificent *bool) ([]SoulS
 			return item.Magnificent == *magnificent
 		}
 	}
-	searched := s.searcher.Search(query, 100, cmp, filter)
+	searched := s.searcher.Search(query, limit, cmp, filter)
 	results := make([]SoulSearchResult, len(searched))
 	for i, item := range searched {
 		results[i] = SoulSearchResult{

@@ -27,9 +27,9 @@ func (h *SoulHandler) GetAllDataAsJson(c echo.Context) error {
 }
 
 func (h *SoulHandler) Search(c echo.Context) error {
-	query := c.QueryParam("query")
-	if query == "" {
-		return echo.NewHTTPError(http.StatusBadRequest, "query is required")
+	query, limit, err := searchParams(c)
+	if err != nil {
+		return err
 	}
 	var magnificent *bool
 	if value := c.QueryParam("magnificent"); value != "" {
@@ -39,7 +39,7 @@ func (h *SoulHandler) Search(c echo.Context) error {
 		}
 		magnificent = &parsed
 	}
-	results, err := h.soulService.SearchByName(query, magnificent)
+	results, err := h.soulService.SearchByName(query, magnificent, limit)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
 	}

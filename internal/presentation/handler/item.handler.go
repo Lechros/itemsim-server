@@ -3,7 +3,6 @@ package handler
 import (
 	"itemsim-server/internal/application"
 	"net/http"
-	"strings"
 
 	"github.com/labstack/echo/v4"
 )
@@ -28,11 +27,10 @@ func (h *ItemHandler) GetIconRawOrigin(c echo.Context) error {
 }
 
 func (h *ItemHandler) GetAllIconRawOrigins(c echo.Context) error {
-	ids := c.QueryParam("id")
-	if ids == "" {
-		return echo.NewHTTPError(http.StatusBadRequest, "ids is required")
+	idList, err := batchIDs(c)
+	if err != nil {
+		return err
 	}
-	idList := strings.Split(ids, ",")
 	result, err := h.itemService.GetAllIconRawOriginsById(idList)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "not found")

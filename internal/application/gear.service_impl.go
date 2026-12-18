@@ -22,20 +22,20 @@ func NewGearService(gearRepository gear.Repository, searcher search.Searcher[gea
 	return &service
 }
 
-func (s *gearServiceImpl) SearchByName(query string, prefix *int) ([]GearSearchResult, error) {
+func (s *gearServiceImpl) SearchByName(query string, gearType *int, limit int) ([]GearSearchResult, error) {
 	cmp := func(a gear.Gear, b gear.Gear) int {
 		return a.Id - b.Id
 	}
 	var filter search.ItemFilter[gear.Gear]
-	if prefix != nil {
-		if *prefix <= 0 {
+	if gearType != nil {
+		if *gearType <= 0 {
 			return []GearSearchResult{}, errors.New("invalid type")
 		}
 		filter = func(g gear.Gear) bool {
-			return isPrefix(g.Id, *prefix)
+			return g.Type == *gearType
 		}
 	}
-	searched := s.searcher.Search(query, 100, cmp, filter)
+	searched := s.searcher.Search(query, limit, cmp, filter)
 	results := make([]GearSearchResult, len(searched))
 	for i, item := range searched {
 		results[i] = GearSearchResult{
@@ -88,17 +88,7 @@ func (s *gearServiceImpl) GetIconOriginById(id int) ([2]int, error) {
 	return origin, nil
 }
 
-func (s *gearServiceImpl) GetAllIconOriginsById(ids []int) ([][2]int, error) {
+func (s *gearServiceImpl) GetAllIconOriginsById(ids []int) ([]*[2]int, error) {
 	data := s.gearRepository.FindAllIconOriginsById(ids)
 	return data, nil
-}
-
-func isPrefix(n int, prefix int) bool {
-	for n >= prefix {
-		if n == prefix {
-			return true
-		}
-		n /= 10
-	}
-	return false
 }
