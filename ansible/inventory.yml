@@ -4,6 +4,6 @@ all:
     app_port: 80
     docker_image_name: "{{ lookup('env', 'DOCKER_IMAGE_NAME', default=Undefined) }}"
     docker_tag: "{{ lookup('env', 'DOCKER_TAG', default='latest') }}"
-    docker_digest: "{{ lookup('env', 'DOCKER_DIGEST', default=Undefined) }}"
+    docker_digest: "{{ lookup('env', 'DOCKER_DIGEST') }}"
     deploy_path: /opt/itemsim-server
     env_file: ".env"

@@ -4,14 +4,14 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      setup:
+        description: Include initial server setup
+        type: boolean
+        default: false
 
 env:
-  DEPLOY_HOSTS: ${{ secrets.DEPLOY_HOSTS }}
-  DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-  DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
   DOCKER_IMAGE_NAME: ghcr.io/lechros/itemsim-server
-  METRICS_PASSWORD: ${{ secrets.METRICS_PASSWORD }}
-  RESOURCES_PATH: resources
 
 jobs:
   build-and-deploy:
@@ -20,6 +20,19 @@ jobs:
       contents: read
       packages: write
     steps:
+      - name: Validate and mask deployment hosts
+        env:
+          DEPLOY_HOSTS: ${{ secrets.DEPLOY_HOSTS }}
+        run: |
+          host='[^,[:space:]]+'
+          if [[ ! $DEPLOY_HOSTS =~ ^$host(,[[:blank:]]*$host)*$ ]]; then
+            echo "::error::DEPLOY_HOSTS must be a comma-separated list of hosts without empty entries or a trailing comma."
+            exit 1
+          fi
+
+          IFS=$', \t' read -ra hosts <<< "$DEPLOY_HOSTS"
+          printf '::add-mask::%s\n' "${hosts[@]}"
+
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -52,22 +65,29 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install Ansible collections
+      - name: Install Ansible dependencies
         working-directory: ansible
-        run: uv run --locked ansible-galaxy collection install -r requirements.yml
+        run: uv run --locked ansible-galaxy install -r requirements.yml
 
       - name: Setup SSH Key
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
         run: |
           mkdir -p ~/.ssh
-          echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          echo "${DEPLOY_KEY:?DEPLOY_KEY is required}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
 
       - name: Deploy with Ansible
         env:
-          DOCKER_TAG: latest
+          DEPLOY_HOSTS: ${{ secrets.DEPLOY_HOSTS }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          METRICS_PASSWORD: ${{ secrets.METRICS_PASSWORD }}
+          RESOURCES_PATH: resources
           DOCKER_DIGEST: ${{ steps.build.outputs.digest }}
         working-directory: ansible
         run: |
-          uv run --locked ansible-playbook -i "$DEPLOY_HOSTS" -i inventory.yml \
+          uv run --locked ansible-playbook \
+            -i "$DEPLOY_HOSTS," -i inventory.yml \
             --user "$DEPLOY_USER" \
+            --tags "${{ inputs.setup && 'all,setup' || 'all' }}" \
             deploy.yml

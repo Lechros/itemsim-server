@@ -1,56 +1,61 @@
 ---
 - name: Deploy ItemSim Server
   hosts: all
-  become: yes
-  gather_facts: yes
-  
+  gather_facts: false
+
   tasks:
-    - name: Install Python PIP
-      apt:
-        name: python3-pip
-        state: present
-        update_cache: yes
+    - name: Prepare deployment host
+      tags: [never, setup]
+      block:
+        - name: Gather system facts
+          ansible.builtin.setup:
 
-    - name: Install Python Docker module
-      pip:
-        name:
-          - docker
-          - jsondiff  # for Docker Swarm
-        executable: pip3
+        - name: Check installed services
+          ansible.builtin.service_facts:
 
-    - name: Check Docker service status
-      systemd:
-        name: docker
-        state: started
-        enabled: yes
+        - name: Install Docker CE
+          ansible.builtin.include_role:
+            name: geerlingguy.docker
+            apply:
+              tags: [setup]
+          when: "'docker.service' not in ansible_facts.services"
 
-    - name: Initialize Docker Swarm
-      docker_swarm:
-        state: present
-        advertise_addr: "{{ ansible_host }}"
+        - name: Enable and start Docker
+          ansible.builtin.systemd_service:
+            name: docker
+            state: started
+            enabled: true
+
+        - name: Check Docker Swarm state
+          ansible.builtin.command: docker info --format '{% raw %}{{.Swarm.LocalNodeState}}{% endraw %}'
+          register: swarm_state
+          changed_when: false
+
+        - name: Initialize Docker Swarm
+          ansible.builtin.command: docker swarm init --advertise-addr {{ ansible_host | quote }}
+          when: swarm_state.stdout == 'inactive'
+          no_log: true
 
     - name: Create deployment directory
-      file:
+      ansible.builtin.file:
         path: "{{ deploy_path }}"
         state: directory
         mode: '0755'
 
     - name: Create docker-compose.yml
-      template:
-        src: templates/docker-compose.yml.j2
+      ansible.builtin.template:
+        src: docker-compose.yml.j2
         dest: "{{ deploy_path }}/docker-compose.yml"
         mode: '0644'
 
     - name: Create .env file
-      template:
-        src: templates/env.j2
-        dest: "{{ deploy_path }}/.env"
-        mode: '0644'
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ deploy_path }}/{{ env_file }}"
+        mode: '0600'
+      diff: false
 
     - name: Deploy with Docker Swarm
-      docker_stack:
-        name: "{{ app_name }}"
-        state: present
-        compose:
-          - "{{ deploy_path }}/docker-compose.yml"
-        with_registry_auth: yes
+      ansible.builtin.command:
+        cmd: docker stack deploy --with-registry-auth -c docker-compose.yml {{ app_name | quote }}
+        chdir: "{{ deploy_path }}"
