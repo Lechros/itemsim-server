@@ -1,7 +1,9 @@
 roles:
   - name: geerlingguy.docker
-    version: "8.0.0"
+    version: "8.0.1"
 
 collections:
   - name: ansible.posix
+    version: "2.2.2"
   - name: community.general
+    version: "14.1.0"

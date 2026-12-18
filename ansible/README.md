@@ -4,7 +4,7 @@ GitHub Actions에서 Docker 이미지를 빌드하고 Ansible을 통해 모든 �
 
 ## 서버 준비
 
-- [Docker Role이 지원하는 Linux 배포판](https://github.com/geerlingguy/ansible-role-docker/blob/8.0.0/meta/main.yml) 준비 (systemd, Python 3 포함)
+- [Docker Role이 지원하는 Linux 배포판](https://github.com/geerlingguy/ansible-role-docker/blob/8.0.1/meta/main.yml) 준비 (systemd, Python 3.9~3.15 포함)
 - SSH 계정 생성 및 공개 키 등록
 - 비밀번호 없이 `sudo` 실행할 수 있도록 설정
 - SSH(22), HTTP(80) 포트 접근 허용
