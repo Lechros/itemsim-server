@@ -69,9 +69,18 @@ func newServer(cfg *config.Config) (*echo.Echo, error) {
 	systemHandler := handler.NewSystemHandler()
 	gearHandler := handler.NewGearHandler(gearService)
 	itemHandler := handler.NewItemHandler(itemService)
-	setItemHandler := handler.NewSetItemHandler(setItemService)
-	exclusiveEquipHandler := handler.NewExclusiveEquipHandler(exclusiveEquipService)
-	soulHandler := handler.NewSoulHandler(soulService)
+	setItemHandler, err := handler.NewSetItemHandler(setItemService)
+	if err != nil {
+		return nil, fmt.Errorf("initialize set item handler: %w", err)
+	}
+	exclusiveEquipHandler, err := handler.NewExclusiveEquipHandler(exclusiveEquipService)
+	if err != nil {
+		return nil, fmt.Errorf("initialize exclusive equip handler: %w", err)
+	}
+	soulHandler, err := handler.NewSoulHandler(soulService)
+	if err != nil {
+		return nil, fmt.Errorf("initialize soul handler: %w", err)
+	}
 
 	// Register routes
 	handler.RegisterRoutes(e, systemHandler, gearHandler, itemHandler, setItemHandler, exclusiveEquipHandler, soulHandler, cfg)

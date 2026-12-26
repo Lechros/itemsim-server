@@ -8,19 +8,19 @@ import (
 )
 
 type SetItemHandler struct {
-	setItemService application.SetItemService
+	allData []byte
 }
 
-func NewSetItemHandler(setItemService application.SetItemService) *SetItemHandler {
-	return &SetItemHandler{
-		setItemService: setItemService,
+func NewSetItemHandler(setItemService application.SetItemService) (*SetItemHandler, error) {
+	allData, err := loadStaticJSON(setItemService.GetAllDataAsJson)
+	if err != nil {
+		return nil, err
 	}
+	return &SetItemHandler{
+		allData: allData,
+	}, nil
 }
 
 func (h *SetItemHandler) GetAllDataAsJson(c echo.Context) error {
-	result, err := h.setItemService.GetAllDataAsJson()
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, result)
+	return c.JSONBlob(http.StatusOK, h.allData)
 }

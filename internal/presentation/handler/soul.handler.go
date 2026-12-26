@@ -10,20 +10,22 @@ import (
 
 type SoulHandler struct {
 	soulService application.SoulService
+	allData     []byte
 }
 
-func NewSoulHandler(soulService application.SoulService) *SoulHandler {
+func NewSoulHandler(soulService application.SoulService) (*SoulHandler, error) {
+	allData, err := loadStaticJSON(soulService.GetAllDataAsJson)
+	if err != nil {
+		return nil, err
+	}
 	return &SoulHandler{
 		soulService: soulService,
-	}
+		allData:     allData,
+	}, nil
 }
 
 func (h *SoulHandler) GetAllDataAsJson(c echo.Context) error {
-	result, err := h.soulService.GetAllDataAsJson()
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, result)
+	return c.JSONBlob(http.StatusOK, h.allData)
 }
 
 func (h *SoulHandler) Search(c echo.Context) error {

@@ -8,19 +8,19 @@ import (
 )
 
 type ExclusiveEquipHandler struct {
-	exclusiveEquipService application.ExclusiveEquipService
+	allData []byte
 }
 
-func NewExclusiveEquipHandler(exclusiveEquipService application.ExclusiveEquipService) *ExclusiveEquipHandler {
-	return &ExclusiveEquipHandler{
-		exclusiveEquipService: exclusiveEquipService,
+func NewExclusiveEquipHandler(exclusiveEquipService application.ExclusiveEquipService) (*ExclusiveEquipHandler, error) {
+	allData, err := loadStaticJSON(exclusiveEquipService.GetAllDataAsJson)
+	if err != nil {
+		return nil, err
 	}
+	return &ExclusiveEquipHandler{
+		allData: allData,
+	}, nil
 }
 
 func (h *ExclusiveEquipHandler) GetAllDataAsJson(c echo.Context) error {
-	result, err := h.exclusiveEquipService.GetAllDataAsJson()
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, result)
+	return c.JSONBlob(http.StatusOK, h.allData)
 }
