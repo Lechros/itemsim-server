@@ -4,7 +4,7 @@ import (
 	"itemsim-server/internal/application"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 type ItemHandler struct {
@@ -17,7 +17,7 @@ func NewItemHandler(itemService application.ItemService) *ItemHandler {
 	}
 }
 
-func (h *ItemHandler) GetIconRawOrigin(c echo.Context) error {
+func (h *ItemHandler) GetIconRawOrigin(c *echo.Context) error {
 	id := c.Param("id")
 	result, err := h.itemService.GetIconRawOriginById(id)
 	if err != nil {
@@ -26,7 +26,7 @@ func (h *ItemHandler) GetIconRawOrigin(c echo.Context) error {
 	return c.JSON(http.StatusOK, result)
 }
 
-func (h *ItemHandler) GetAllIconRawOrigins(c echo.Context) error {
+func (h *ItemHandler) GetAllIconRawOrigins(c *echo.Context) error {
 	idList, err := batchIDs(c)
 	if err != nil {
 		return err

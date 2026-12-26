@@ -4,8 +4,8 @@ import (
 	"itemsim-server/internal/config"
 	"itemsim-server/internal/presentation/middleware"
 
-	"github.com/labstack/echo-contrib/echoprometheus"
-	"github.com/labstack/echo/v4"
+	echoprometheus "github.com/labstack/echo-prometheus"
+	"github.com/labstack/echo/v5"
 )
 
 func RegisterRoutes(e *echo.Echo,

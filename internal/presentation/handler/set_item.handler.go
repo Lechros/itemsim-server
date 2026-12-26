@@ -4,7 +4,7 @@ import (
 	"itemsim-server/internal/application"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 type SetItemHandler struct {
@@ -21,6 +21,6 @@ func NewSetItemHandler(setItemService application.SetItemService) (*SetItemHandl
 	}, nil
 }
 
-func (h *SetItemHandler) GetAllDataAsJson(c echo.Context) error {
+func (h *SetItemHandler) GetAllDataAsJson(c *echo.Context) error {
 	return c.JSONBlob(http.StatusOK, h.allData)
 }

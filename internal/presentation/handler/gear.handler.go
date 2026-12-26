@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 type GearHandler struct {
@@ -18,7 +18,7 @@ func NewGearHandler(gearService application.GearService) *GearHandler {
 	}
 }
 
-func (h *GearHandler) Search(c echo.Context) error {
+func (h *GearHandler) Search(c *echo.Context) error {
 	query, limit, err := searchParams(c)
 	if err != nil {
 		return err
@@ -38,7 +38,7 @@ func (h *GearHandler) Search(c echo.Context) error {
 	return c.JSON(http.StatusOK, results)
 }
 
-func (h *GearHandler) GetData(c echo.Context) error {
+func (h *GearHandler) GetData(c *echo.Context) error {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid id")
@@ -51,7 +51,7 @@ func (h *GearHandler) GetData(c echo.Context) error {
 	return c.JSON(http.StatusOK, result)
 }
 
-func (h *GearHandler) GetAllData(c echo.Context) error {
+func (h *GearHandler) GetAllData(c *echo.Context) error {
 	ids, err := gearIDs(c)
 	if err != nil {
 		return err
@@ -63,7 +63,7 @@ func (h *GearHandler) GetAllData(c echo.Context) error {
 	return c.JSON(http.StatusOK, results)
 }
 
-func (h *GearHandler) GetHash(c echo.Context) error {
+func (h *GearHandler) GetHash(c *echo.Context) error {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid id")
@@ -75,7 +75,7 @@ func (h *GearHandler) GetHash(c echo.Context) error {
 	return c.JSON(http.StatusOK, result)
 }
 
-func (h *GearHandler) GetAllHashes(c echo.Context) error {
+func (h *GearHandler) GetAllHashes(c *echo.Context) error {
 	ids, err := gearIDs(c)
 	if err != nil {
 		return err
@@ -87,7 +87,7 @@ func (h *GearHandler) GetAllHashes(c echo.Context) error {
 	return c.JSON(http.StatusOK, results)
 }
 
-func (h *GearHandler) GetIconOrigin(c echo.Context) error {
+func (h *GearHandler) GetIconOrigin(c *echo.Context) error {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid id")
@@ -99,7 +99,7 @@ func (h *GearHandler) GetIconOrigin(c echo.Context) error {
 	return c.JSON(http.StatusOK, result)
 }
 
-func (h *GearHandler) GetAllIconOrigins(c echo.Context) error {
+func (h *GearHandler) GetAllIconOrigins(c *echo.Context) error {
 	ids, err := gearIDs(c)
 	if err != nil {
 		return err

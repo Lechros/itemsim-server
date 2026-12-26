@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 type SoulHandler struct {
@@ -24,11 +24,11 @@ func NewSoulHandler(soulService application.SoulService) (*SoulHandler, error) {
 	}, nil
 }
 
-func (h *SoulHandler) GetAllDataAsJson(c echo.Context) error {
+func (h *SoulHandler) GetAllDataAsJson(c *echo.Context) error {
 	return c.JSONBlob(http.StatusOK, h.allData)
 }
 
-func (h *SoulHandler) Search(c echo.Context) error {
+func (h *SoulHandler) Search(c *echo.Context) error {
 	query, limit, err := searchParams(c)
 	if err != nil {
 		return err
@@ -48,7 +48,7 @@ func (h *SoulHandler) Search(c echo.Context) error {
 	return c.JSON(http.StatusOK, results)
 }
 
-func (h *SoulHandler) GetData(c echo.Context) error {
+func (h *SoulHandler) GetData(c *echo.Context) error {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid id")

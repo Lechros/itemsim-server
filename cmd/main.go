@@ -11,11 +11,12 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
-	"github.com/labstack/echo-contrib/echoprometheus"
-	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
+	echoprometheus "github.com/labstack/echo-prometheus"
+	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 )
 
 // Prometheus registers collectors in the process-wide default registry.
@@ -23,7 +24,7 @@ var metrics = echoprometheus.NewMiddleware("echo")
 
 func newServer(cfg *config.Config) (*echo.Echo, error) {
 	e := echo.New()
-	e.Use(middleware.Logger())
+	e.Use(middleware.RequestLogger())
 	e.Use(middleware.Recover())
 	// CORS
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
@@ -94,19 +95,14 @@ func main() {
 		log.Fatal(err)
 	}
 
-	// Graceful Shutdown
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	go func() {
-		if err := e.Start(":1323"); err != http.ErrServerClosed {
-			e.Logger.Fatal(err)
-		}
-	}()
 
-	<-ctx.Done()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := e.Shutdown(ctx); err != nil {
-		e.Logger.Fatal(err)
+	server := echo.StartConfig{
+		Address:         ":1323",
+		GracefulTimeout: 10 * time.Second,
+	}
+	if err := server.Start(ctx, e); err != nil {
+		log.Fatal(err)
 	}
 }

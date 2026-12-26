@@ -2,7 +2,7 @@ package main
 
 import (
 	"encoding/json"
-	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,7 +13,7 @@ import (
 
 	"itemsim-server/internal/config"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 func testServer(t *testing.T, dir string) *echo.Echo {
@@ -22,7 +22,7 @@ func testServer(t *testing.T, dir string) *echo.Echo {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.Logger.SetOutput(io.Discard)
+	e.Logger = slog.New(slog.DiscardHandler)
 	return e
 }
 
@@ -100,18 +100,28 @@ func TestSystem(t *testing.T) {
 			if tt.auth != "" {
 				req.Header.Set("Authorization", tt.auth)
 			}
-			rec := request(t, testServer(t, "testdata"), req, tt.status)
-			if tt.status == 200 && !strings.Contains(rec.Body.String(), "# HELP") {
-				t.Error("메트릭이 누락됨")
-			}
+			request(t, testServer(t, "testdata"), req, tt.status)
 		})
 	}
+	t.Run("상태 확인 요청이 Prometheus의 HTTP 요청 수에 기록된다", func(t *testing.T) {
+		server := testServer(t, "testdata")
+		get(t, server, "/health", http.StatusOK)
+		req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+		req.Header.Set("Authorization", "Bearer secret")
+		rec := request(t, server, req, http.StatusOK)
+		for line := range strings.Lines(rec.Body.String()) {
+			if strings.HasPrefix(line, "echo_requests_total{") && strings.Contains(line, `url="/health"`) {
+				return
+			}
+		}
+		t.Error("/health 요청 수가 누락됨")
+	})
 	t.Run("서버 토큰이 비어 있으면 빈 Bearer 토큰으로도 메트릭을 조회할 수 없다", func(t *testing.T) {
 		e, err := newServer(&config.Config{ResourcesPath: "testdata"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		e.Logger.SetOutput(io.Discard)
+		e.Logger = slog.New(slog.DiscardHandler)
 		req := httptest.NewRequest("GET", "/metrics", nil)
 		req.Header.Set("Authorization", "Bearer ")
 		request(t, e, req, 401)
