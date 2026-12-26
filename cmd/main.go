@@ -4,10 +4,7 @@ import (
 	"context"
 	"fmt"
 	"itemsim-server/internal/application"
-	"itemsim-server/internal/common/search/invindex"
 	"itemsim-server/internal/config"
-	"itemsim-server/internal/domain/gear"
-	"itemsim-server/internal/domain/soul"
 	"itemsim-server/internal/infrastructure/repository/inmemory"
 	"itemsim-server/internal/presentation/handler"
 	"log"
@@ -65,14 +62,11 @@ func newServer(cfg *config.Config) (*echo.Echo, error) {
 		return nil, fmt.Errorf("initialize soul repository: %w", err)
 	}
 
-	gearSearcher := invindex.NewSearcher[gear.Gear](gearRepository.Count())
-	soulSearcher := invindex.NewSearcher[soul.Soul](soulRepository.Count())
-
-	gearService := application.NewGearService(gearRepository, gearSearcher)
+	gearService := application.NewGearService(gearRepository)
 	itemService := application.NewItemService(itemRepository)
 	setItemService := application.NewSetItemService(setItemRepository)
 	exclusiveEquipService := application.NewExclusiveEquipService(exclusiveEquipRepository)
-	soulService := application.NewSoulService(soulRepository, soulSearcher)
+	soulService := application.NewSoulService(soulRepository)
 
 	systemHandler := handler.NewSystemHandler()
 	gearHandler := handler.NewGearHandler(gearService)

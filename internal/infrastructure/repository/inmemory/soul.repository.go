@@ -40,10 +40,6 @@ func (r *soulRepository) FindAll() []soul.Soul {
 	return souls
 }
 
-func (r *soulRepository) Count() int {
-	return len(r.dataMap)
-}
-
 func (r *soulRepository) FindDataById(id int) (map[string]interface{}, bool) {
 	data, found := r.dataMap[id]
 	return data, found

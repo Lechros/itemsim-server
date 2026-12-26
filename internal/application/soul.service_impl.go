@@ -1,44 +1,38 @@
 package application
 
 import (
+	"cmp"
 	"errors"
-	"itemsim-server/internal/common/search"
 	"itemsim-server/internal/domain/soul"
+	"slices"
 )
 
 type soulServiceImpl struct {
 	soulRepository soul.Repository
-	searcher       search.Searcher[soul.Soul]
+	names          nameIndex[soul.Soul, bool]
 }
 
-func NewSoulService(soulRepository soul.Repository, searcher search.Searcher[soul.Soul]) SoulService {
-	service := &soulServiceImpl{
+func NewSoulService(soulRepository soul.Repository) SoulService {
+	items := soulRepository.FindAll()
+	slices.SortFunc(items, func(a, b soul.Soul) int { return cmp.Compare(a.Id, b.Id) })
+	return &soulServiceImpl{
 		soulRepository: soulRepository,
-		searcher:       searcher,
+		names: newNameIndex(items,
+			func(item soul.Soul) string { return item.Name },
+			func(item soul.Soul) bool { return item.Magnificent },
+		),
 	}
-	for _, s := range soulRepository.FindAll() {
-		service.searcher.Add(s, s.Name)
-	}
-	return service
 }
 
 func (s *soulServiceImpl) SearchByName(query string, magnificent *bool, limit int) ([]SoulSearchResult, error) {
-	cmp := func(a soul.Soul, b soul.Soul) int {
-		return a.Id - b.Id
-	}
-	var filter search.ItemFilter[soul.Soul]
-	if magnificent != nil {
-		filter = func(item soul.Soul) bool {
-			return item.Magnificent == *magnificent
-		}
-	}
-	searched := s.searcher.Search(query, limit, cmp, filter)
-	results := make([]SoulSearchResult, len(searched))
-	for i, item := range searched {
+	matches := s.names.search(query, magnificent, limit)
+	results := make([]SoulSearchResult, matches.Len())
+	for i := range results {
+		entry := matches.At(i)
 		results[i] = SoulSearchResult{
-			Id:        item.Item.Id,
-			Name:      item.Item.Name,
-			Highlight: item.Highlight,
+			Id:        entry.Item.Id,
+			Name:      entry.Text,
+			Highlight: highlight(entry.Text, matches.GetMatchOffsets(i)),
 		}
 	}
 	return results, nil
