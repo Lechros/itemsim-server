@@ -23,7 +23,7 @@
 !ansible/**
 
 !README.md
-!/AGENTS.md
+!AGENTS.md
 !LICENSE
 
 # !Makefile
