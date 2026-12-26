@@ -5,13 +5,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 const maxSearchResults = 100
 const maxBatchSize = 100
 
-func searchParams(c echo.Context) (string, int, error) {
+func searchParams(c *echo.Context) (string, int, error) {
 	query := c.QueryParam("query")
 	if strings.TrimSpace(query) == "" {
 		return "", 0, echo.NewHTTPError(http.StatusBadRequest, "query is required")
@@ -26,7 +26,7 @@ func searchParams(c echo.Context) (string, int, error) {
 	return query, limit, nil
 }
 
-func batchIDs(c echo.Context) ([]string, error) {
+func batchIDs(c *echo.Context) ([]string, error) {
 	raw := c.QueryParam("id")
 	if raw == "" {
 		return nil, echo.NewHTTPError(http.StatusBadRequest, "ids is required")
@@ -43,7 +43,7 @@ func batchIDs(c echo.Context) ([]string, error) {
 	return ids, nil
 }
 
-func gearIDs(c echo.Context) ([]int, error) {
+func gearIDs(c *echo.Context) ([]int, error) {
 	values, err := batchIDs(c)
 	if err != nil {
 		return nil, err

@@ -5,28 +5,30 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 type SoulHandler struct {
 	soulService application.SoulService
+	allData     []byte
 }
 
-func NewSoulHandler(soulService application.SoulService) *SoulHandler {
+func NewSoulHandler(soulService application.SoulService) (*SoulHandler, error) {
+	allData, err := loadStaticJSON(soulService.GetAllDataAsJson)
+	if err != nil {
+		return nil, err
+	}
 	return &SoulHandler{
 		soulService: soulService,
-	}
+		allData:     allData,
+	}, nil
 }
 
-func (h *SoulHandler) GetAllDataAsJson(c echo.Context) error {
-	result, err := h.soulService.GetAllDataAsJson()
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, result)
+func (h *SoulHandler) GetAllDataAsJson(c *echo.Context) error {
+	return c.JSONBlob(http.StatusOK, h.allData)
 }
 
-func (h *SoulHandler) Search(c echo.Context) error {
+func (h *SoulHandler) Search(c *echo.Context) error {
 	query, limit, err := searchParams(c)
 	if err != nil {
 		return err
@@ -46,7 +48,7 @@ func (h *SoulHandler) Search(c echo.Context) error {
 	return c.JSON(http.StatusOK, results)
 }
 
-func (h *SoulHandler) GetData(c echo.Context) error {
+func (h *SoulHandler) GetData(c *echo.Context) error {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid id")

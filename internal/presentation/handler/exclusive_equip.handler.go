@@ -4,23 +4,23 @@ import (
 	"itemsim-server/internal/application"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 type ExclusiveEquipHandler struct {
-	exclusiveEquipService application.ExclusiveEquipService
+	allData []byte
 }
 
-func NewExclusiveEquipHandler(exclusiveEquipService application.ExclusiveEquipService) *ExclusiveEquipHandler {
-	return &ExclusiveEquipHandler{
-		exclusiveEquipService: exclusiveEquipService,
-	}
-}
-
-func (h *ExclusiveEquipHandler) GetAllDataAsJson(c echo.Context) error {
-	result, err := h.exclusiveEquipService.GetAllDataAsJson()
+func NewExclusiveEquipHandler(exclusiveEquipService application.ExclusiveEquipService) (*ExclusiveEquipHandler, error) {
+	allData, err := loadStaticJSON(exclusiveEquipService.GetAllDataAsJson)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return c.JSON(http.StatusOK, result)
+	return &ExclusiveEquipHandler{
+		allData: allData,
+	}, nil
+}
+
+func (h *ExclusiveEquipHandler) GetAllDataAsJson(c *echo.Context) error {
+	return c.JSONBlob(http.StatusOK, h.allData)
 }
