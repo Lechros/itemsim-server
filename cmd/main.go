@@ -16,8 +16,6 @@ import (
 	"github.com/labstack/echo-contrib/echoprometheus"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
-	cache "github.com/victorspringer/http-cache"
-	"github.com/victorspringer/http-cache/adapter/memory"
 )
 
 // Prometheus registers collectors in the process-wide default registry.
@@ -75,24 +73,8 @@ func newServer(cfg *config.Config) (*echo.Echo, error) {
 	exclusiveEquipHandler := handler.NewExclusiveEquipHandler(exclusiveEquipService)
 	soulHandler := handler.NewSoulHandler(soulService)
 
-	// Setup response cache
-	memcached, err := memory.NewAdapter(
-		memory.AdapterWithAlgorithm(memory.LRU),
-		memory.AdapterWithCapacity(1<<16),
-	)
-	if err != nil {
-		return nil, err
-	}
-	cacheClient, err := cache.NewClient(
-		cache.ClientWithAdapter(memcached),
-		cache.ClientWithTTL(24*time.Hour),
-	)
-	if err != nil {
-		return nil, err
-	}
-
 	// Register routes
-	handler.RegisterRoutes(e, systemHandler, gearHandler, itemHandler, setItemHandler, exclusiveEquipHandler, soulHandler, cfg, cacheClient)
+	handler.RegisterRoutes(e, systemHandler, gearHandler, itemHandler, setItemHandler, exclusiveEquipHandler, soulHandler, cfg)
 
 	return e, nil
 }

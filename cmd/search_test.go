@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"slices"
 	"testing"
-
-	"github.com/labstack/echo/v4"
 )
 
 func searchIDs(t *testing.T, server http.Handler, path string) []int {
@@ -138,37 +136,14 @@ func TestSearchParameters(t *testing.T) {
 	}
 }
 
-type countingSerializer struct {
-	echo.JSONSerializer
-	writes int
-}
-
-func (s *countingSerializer) Serialize(c echo.Context, v any, indent string) error {
-	s.writes++
-	return s.JSONSerializer.Serialize(c, v, indent)
-}
-
-func TestSearchCache(t *testing.T) {
-	t.Run("같은 조건으로 다시 검색하면 응답을 새로 만들지 않고 캐시에서 반환한다", func(t *testing.T) {
-		server := testServer(t, "testdata")
-		serializer := &countingSerializer{JSONSerializer: server.JSONSerializer}
-		server.JSONSerializer = serializer
-		for _, path := range []string{"/gears/search?query=실버", "/souls/search?query=루시드"} {
-			before := serializer.writes
-			first := searchIDs(t, server, path)
-			second := searchIDs(t, server, path)
-			if serializer.writes-before != 1 || len(first) == 0 || !slices.Equal(first, second) {
-				t.Errorf("%s: 직렬화 횟수 %d, 결과 %v / %v", path, serializer.writes-before, first, second)
-			}
-		}
-	})
+func TestRepeatedSearch(t *testing.T) {
 	for _, tt := range []struct {
 		name, first, second string
 		before, after       []int
 	}{
-		{"검색어가 바뀌면 이전 검색어의 캐시 결과를 반환하지 않는다", "/gears/search?query=실버", "/gears/search?query=메달", []int{1190001, 1190002, 1190200}, []int{1720000}},
-		{"같은 검색어로 장비 종류를 바꾸면 이전 종류의 캐시 결과가 섞이지 않는다", "/gears/search?query=실버&type=119", "/gears/search?query=실버&type=119020", []int{1190001, 1190002}, []int{1190200}},
-		{"같은 검색어로 위대한 소울 여부를 바꾸면 이전 조건의 캐시 결과가 섞이지 않는다", "/souls/search?query=루시드&magnificent=true", "/souls/search?query=루시드&magnificent=false", []int{2}, []int{1, 4}},
+		{"검색어를 바꾸면 새 검색어와 일치하는 항목을 반환한다", "/gears/search?query=실버", "/gears/search?query=메달", []int{1190001, 1190002, 1190200}, []int{1720000}},
+		{"같은 검색어로 장비 종류를 바꾸면 이전 종류의 결과가 섞이지 않는다", "/gears/search?query=실버&type=119", "/gears/search?query=실버&type=119020", []int{1190001, 1190002}, []int{1190200}},
+		{"같은 검색어로 위대한 소울 여부를 바꾸면 이전 조건의 결과가 섞이지 않는다", "/souls/search?query=루시드&magnificent=true", "/souls/search?query=루시드&magnificent=false", []int{2}, []int{1, 4}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			server := testServer(t, "testdata")
@@ -182,7 +157,7 @@ func TestSearchCache(t *testing.T) {
 			}
 		})
 	}
-	t.Run("같은 검색어로 개수 제한을 변경하면 캐시된 결과도 새 제한을 지킨다", func(t *testing.T) {
+	t.Run("같은 검색어로 개수 제한을 변경하면 새 제한을 지킨다", func(t *testing.T) {
 		server := testServer(t, "testdata")
 		for _, limit := range []int{1, 2, 1} {
 			path := fmt.Sprintf("/gears/search?query=실버&limit=%d", limit)
@@ -191,7 +166,7 @@ func TestSearchCache(t *testing.T) {
 			}
 		}
 	})
-	t.Run("잘못된 검색 요청을 반복해도 캐시가 성공 응답을 반환하지 않는다", func(t *testing.T) {
+	t.Run("잘못된 검색 요청을 반복하면 매번 400을 반환한다", func(t *testing.T) {
 		server := testServer(t, "testdata")
 		for range 2 {
 			get(t, server, "/gears/search?type=100", 400)

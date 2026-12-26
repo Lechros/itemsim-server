@@ -6,7 +6,6 @@ require (
 	github.com/Lechros/HangulSearch/go v0.1.0
 	github.com/labstack/echo-contrib v0.17.4
 	github.com/labstack/echo/v4 v4.13.3
-	github.com/victorspringer/http-cache v0.0.0-20240523143319-7d9f48f8ab91
 )
 
 require (

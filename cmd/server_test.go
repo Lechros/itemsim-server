@@ -116,7 +116,7 @@ func TestSystem(t *testing.T) {
 		req.Header.Set("Authorization", "Bearer ")
 		request(t, e, req, 401)
 	})
-	t.Run("같은 검색 결과를 캐시에서 받더라도 현재 요청의 출처만 허용한다", func(t *testing.T) {
+	t.Run("같은 검색을 반복해도 현재 요청의 출처만 허용한다", func(t *testing.T) {
 		server := testServer(t, "testdata")
 		for _, tt := range []struct{ origin, want string }{
 			{"https://itemsim.com", "https://itemsim.com"},
