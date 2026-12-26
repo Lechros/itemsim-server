@@ -1,48 +1,42 @@
 package application
 
 import (
+	"cmp"
 	"errors"
-	"itemsim-server/internal/common/search"
 	"itemsim-server/internal/domain/gear"
+	"slices"
 )
 
 type gearServiceImpl struct {
 	gearRepository gear.Repository
-	searcher       search.Searcher[gear.Gear]
+	names          nameIndex[gear.Gear, int]
 }
 
-func NewGearService(gearRepository gear.Repository, searcher search.Searcher[gear.Gear]) GearService {
-	service := gearServiceImpl{
+func NewGearService(gearRepository gear.Repository) GearService {
+	items := gearRepository.FindAll()
+	slices.SortFunc(items, func(a, b gear.Gear) int { return cmp.Compare(a.Id, b.Id) })
+	return &gearServiceImpl{
 		gearRepository: gearRepository,
-		searcher:       searcher,
+		names: newNameIndex(items,
+			func(item gear.Gear) string { return item.Name },
+			func(item gear.Gear) int { return item.Type },
+		),
 	}
-	for _, g := range gearRepository.FindAll() {
-		service.searcher.Add(g, g.Name)
-	}
-	return &service
 }
 
 func (s *gearServiceImpl) SearchByName(query string, gearType *int, limit int) ([]GearSearchResult, error) {
-	cmp := func(a gear.Gear, b gear.Gear) int {
-		return a.Id - b.Id
+	if gearType != nil && *gearType <= 0 {
+		return []GearSearchResult{}, errors.New("invalid type")
 	}
-	var filter search.ItemFilter[gear.Gear]
-	if gearType != nil {
-		if *gearType <= 0 {
-			return []GearSearchResult{}, errors.New("invalid type")
-		}
-		filter = func(g gear.Gear) bool {
-			return g.Type == *gearType
-		}
-	}
-	searched := s.searcher.Search(query, limit, cmp, filter)
-	results := make([]GearSearchResult, len(searched))
-	for i, item := range searched {
+	matches := s.names.search(query, gearType, limit)
+	results := make([]GearSearchResult, matches.Len())
+	for i := range results {
+		entry := matches.At(i)
 		results[i] = GearSearchResult{
-			Id:        item.Item.Id,
-			Name:      item.Item.Name,
-			Icon:      item.Item.Icon,
-			Highlight: item.Highlight,
+			Id:        entry.Item.Id,
+			Name:      entry.Text,
+			Icon:      entry.Item.Icon,
+			Highlight: highlight(entry.Text, matches.GetMatchOffsets(i)),
 		}
 	}
 	return results, nil

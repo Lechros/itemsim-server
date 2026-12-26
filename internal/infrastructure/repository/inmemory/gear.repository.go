@@ -66,10 +66,6 @@ func (r *gearRepository) FindAll() []gear.Gear {
 	return gears
 }
 
-func (r *gearRepository) Count() int {
-	return len(r.dataMap)
-}
-
 func (r *gearRepository) FindDataById(id int) (map[string]interface{}, bool) {
 	data, ok := r.dataMap[id]
 	return data, ok
